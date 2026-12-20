@@ -95,8 +95,13 @@ All settings live in `.env` (see `.env.example`):
 |---|---|
 | `NOVA_PROVIDER` | `openrouter` or `nvidia` |
 | `OPENROUTER_API_KEY` / `NVIDIA_API_KEY` | your free key |
-| `NOVA_MODEL` | override the default model |
+| `NOVA_MODELS` | comma-separated list of models to try in order (falls back automatically on rate limit/unavailable) |
+| `NOVA_MODEL` | shortcut for a single model, same as `NOVA_MODELS` with one entry |
 | `NOVA_LISTEN_SECONDS` | how long to record per press (default 5s) |
+
+Free models come and go — if you see `Error code: 404 ... unavailable for free`
+or repeated `429` errors, check [openrouter.ai/models?q=free](https://openrouter.ai/models?q=free)
+for what's currently free and update `NOVA_MODELS` with one or more slugs.
 
 ## Limitations / what's simplified vs. OpenUltron
 

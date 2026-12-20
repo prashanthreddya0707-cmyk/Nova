@@ -9,17 +9,25 @@ _PROVIDERS = {
     "openrouter": {
         "base_url": "https://openrouter.ai/api/v1",
         "key_env": "OPENROUTER_API_KEY",
-        "default_model": "meta-llama/llama-3.3-70b-instruct:free",
+        # Free-tier models come and go; override with NOVA_MODELS (comma-separated)
+        # once you've checked https://openrouter.ai/models?q=free for what's current.
+        "default_models": ["prime-intellect/intellect-4:free"],
     },
     "nvidia": {
         "base_url": "https://integrate.api.nvidia.com/v1",
         "key_env": "NVIDIA_API_KEY",
-        "default_model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "default_models": ["nvidia/nemotron-3.5-lightning-30b-a3b"],
     },
 }
 
 
-def get_client() -> tuple[OpenAI, str]:
+def get_client() -> tuple[OpenAI, list[str]]:
+    """Returns (client, models) where models is an ordered fallback list.
+
+    Set NOVA_MODELS (comma-separated) to try several free models in order,
+    falling back to the next one on a 429 (rate limited) or 404 (model no
+    longer free/available). Set NOVA_MODEL for a single model instead.
+    """
     provider = os.getenv("NOVA_PROVIDER", "openrouter").lower()
     if provider not in _PROVIDERS:
         raise RuntimeError(
@@ -31,6 +39,13 @@ def get_client() -> tuple[OpenAI, str]:
         raise RuntimeError(
             f"Missing {cfg['key_env']}. Copy .env.example to .env and set it."
         )
-    model = os.getenv("NOVA_MODEL", cfg["default_model"])
+
+    models_env = os.getenv("NOVA_MODELS")
+    if models_env:
+        models = [m.strip() for m in models_env.split(",") if m.strip()]
+    else:
+        single = os.getenv("NOVA_MODEL")
+        models = [single] if single else list(cfg["default_models"])
+
     client = OpenAI(api_key=api_key, base_url=cfg["base_url"])
-    return client, model
+    return client, models

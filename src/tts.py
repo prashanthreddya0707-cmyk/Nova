@@ -1,19 +1,18 @@
-"""Offline text-to-speech via the OS's built-in voice (SAPI5 on Windows)."""
+"""Offline text-to-speech via the OS's built-in voice (SAPI5 on Windows).
+
+A fresh engine is created per call rather than reused: pyttsx3's SAPI5 driver
+on Windows is known to go silent after the first call or two if the same
+engine instance is kept alive and reused with runAndWait().
+"""
 
 import pyttsx3
-
-_engine = None
-
-
-def _get_engine():
-    global _engine
-    if _engine is None:
-        _engine = pyttsx3.init()
-    return _engine
 
 
 def speak(text: str) -> None:
     print(f"Nova: {text}")
-    engine = _get_engine()
-    engine.say(text)
-    engine.runAndWait()
+    engine = pyttsx3.init()
+    try:
+        engine.say(text)
+        engine.runAndWait()
+    finally:
+        engine.stop()
